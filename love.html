@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cupid Archer 20 Levels</title>
+    <style>
+        body { margin: 0; padding: 0; overflow: hidden; background: #fff0f5; font-family: 'Arial', sans-serif; }
+        canvas { display: block; touch-action: none; background: linear-gradient(#ffe6f2, #fff0f5); }
+        
+        /* สไตล์หน้า UI */
+        .overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(255, 192, 203, 0.9); z-index: 100;
+        }
+        .hidden { display: none !important; }
+        
+        h1 { color: #d63384; font-size: 3.5rem; text-shadow: 3px 3px #fff; margin-bottom: 30px; }
+        button {
+            padding: 15px 45px; font-size: 1.5rem; margin: 10px; border: none;
+            border-radius: 50px; background: #ff69b4; color: white; cursor: pointer;
+            box-shadow: 0 5px #c2185b; transition: 0.2s;
+        }
+        button:hover { background: #d63384; }
+        button:active { transform: translateY(3px); box-shadow: 0 2px #c2185b; }
+        
+        .settings-card { background: white; padding: 30px; border-radius: 25px; text-align: center; width: 80%; max-width: 300px; }
+        .level-tag { position: absolute; top: 20px; left: 20px; font-size: 1.5rem; color: #ff1493; font-weight: bold; text-shadow: 1px 1px #fff; }
+    </style>
+</head>
+<body>
+
+    <div id="start-screen" class="overlay">
+        <h1>Cupid Archer ❤️</h1>
+        <button onclick="startGame()">เริ่มเล่นเกม</button>
+        <button onclick="toggleUI('settings-screen', true)">ตั้งค่า</button>
+    </div>
+
+    <div id="settings-screen" class="overlay hidden">
+        <div class="settings-card">
+            <h2>ตั้งค่าเสียง</h2>
+            <p>เสียงเพลง: <input type="range" style="accent-color:#ff69b4;"></p>
+            <p>เสียงเอฟเฟค: <input type="range" style="accent-color:#ff69b4;"></p>
+            <button onclick="toggleUI('settings-screen', false)">ตกลง</button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="overlay hidden">
+        <h1 id="end-msg">ภารกิจสำเร็จ!</h1>
+        <button onclick="startGame()">เล่นใหม่อีกครั้ง</button>
+        <button onclick="location.reload()">พอแค่นี้</button>
+    </div>
+
+    <div id="level-ui" class="level-tag hidden">Level: 1/20</div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let level = 1, maxLevels = 20, isPlaying = false;
+        let isDragging = false, startP = {x:0, y:0}, currP = {x:0, y:0};
+        let target = { x: 0, y: 0, speed: 2, dir: 1 };
+        let arrows = [];
+
+        function toggleUI(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
+
+        function startGame() {
+            level = 1; isPlaying = true;
+            document.querySelectorAll('.overlay').forEach(s => s.classList.add('hidden'));
+            toggleUI('level-ui', true);
+            initLevel();
+        }
+
+        function initLevel() {
+            document.getElementById('level-ui').innerText = `Level: ${level}/${maxLevels}`;
+            target.x = canvas.width - 80;
+            target.y = canvas.height / 2;
+            target.speed = 1.5 + (level * 0.8);
+            arrows = [];
+        }
+
+        // ระบบสัมผัส
+        canvas.addEventListener('touchstart', e => {
+            if(!isPlaying) return;
+            isDragging = true;
+            startP = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            currP = {...startP};
+        });
+        canvas.addEventListener('touchmove', e => { if(isDragging) currP = { x: e.touches[0].clientX, y: e.touches[0].clientY }; });
+        canvas.addEventListener('touchend', () => {
+            if(!isDragging) return;
+            isDragging = false;
+            let dx = startP.x - currP.x; let dy = startP.y - currP.y;
+            arrows.push({ x: 60, y: canvas.height/2, vx: dx*0.1, vy: dy*0.1, g: 0.22 });
+        });
+
+        function drawHeart(x, y, angle) {
+            ctx.save(); ctx.translate(x, y); ctx.rotate(angle + Math.PI/2);
+            ctx.fillStyle = "#ff1493"; ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.bezierCurveTo(-15, -15, -25, 5, 0, 20); ctx.bezierCurveTo(25, 5, 15, -15, 0, 0);
+            ctx.fill(); ctx.restore();
+        }
+
+        function drawTarget() {
+            ctx.strokeStyle = "#444"; ctx.lineWidth = 4;
+            // หัว
+            ctx.beginPath(); ctx.arc(target.x, target.y - 40, 18, 0, Math.PI*2); ctx.stroke();
+            // ตัว
+            ctx.beginPath(); ctx.moveTo(target.x, target.y - 22); ctx.lineTo(target.x, target.y + 25); ctx.stroke();
+            // แขนขาแบบ Stickman
+            ctx.moveTo(target.x, target.y - 10); ctx.lineTo(target.x-15, target.y+5); ctx.moveTo(target.x, target.y - 10); ctx.lineTo(target.x+15, target.y+5);
+            ctx.moveTo(target.x, target.y + 25); ctx.lineTo(target.x-12, target.y+45); ctx.moveTo(target.x, target.y + 25); ctx.lineTo(target.x+12, target.y+45);
+            ctx.stroke();
+        }
+
+        function loop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            if(isPlaying) {
+                // ขยับเป้าหมาย
+                target.y += target.speed * target.dir;
+                if(target.y < 80 || target.y > canvas.height - 80) target.dir *= -1;
+                drawTarget();
+
+                // เส้นประนำทาง
+                if(isDragging) {
+                    ctx.beginPath(); ctx.setLineDash([5, 8]);
+                    ctx.moveTo(60, canvas.height/2);
+                    ctx.lineTo(60 + (startP.x - currP.x), (canvas.height/2) + (startP.y - currP.y));
+                    ctx.strokeStyle = "rgba(255, 20, 147, 0.4)"; ctx.stroke(); ctx.setLineDash([]);
+                }
+
+                arrows.forEach((a, i) => {
+                    a.x += a.vx; a.y += a.vy; a.vy += a.g;
+                    drawHeart(a.x, a.y, Math.atan2(a.vy, a.vx));
+                    // เช็คชน
+                    if(Math.hypot(a.x - target.x, a.y - target.y) < 45) {
+                        if(level < maxLevels) { level++; initLevel(); }
+                        else { isPlaying = false; toggleUI('end-screen', true); }
+                    }
+                    if(a.y > canvas.height || a.x > canvas.width) arrows.splice(i, 1);
+                });
+            }
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
+
